@@ -5,7 +5,7 @@ date:   2022-05-26
 categories:
   - test
   - classloader
-  comments: false
+comments: false
 ---
 
 > 最近的工作重心在为项目补齐单元测试，因此需要使用例如mockito/PowerMock/easymock等工具进行mock来构造测试场景，在使用PowerMock的过程就遇到了神奇的问题
@@ -72,6 +72,10 @@ public class PowerMockTest {
 而我们出现问题的点就是这里被PowerMock中断的ClassLoader双亲委派机制，导致mock后的类在加载其他类时只能从MockClassLoader加载，导致特定的类被MockClassLoader和JVM默认的ClassLoader分别加载和实例化，最终无法进行正确适配
 
 #### 双亲委派机制
+
+上面说到中断双亲委派，那为什么中断双亲委派会有如此大的影响呢？这就要从ClassLoader的类型以及类是具体如何从ClassLoader加载说起了，首先JVM的ClassLoader的分类如图：
+
+![ClassLoader](/images/20220527/classloader.png)
 
 
 
