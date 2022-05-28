@@ -77,35 +77,42 @@ public class PowerMockTest {
 
 ![ClassLoader](/images/20220527/classloader.png)
 
+BootstrapClassLoader和ExtClassLoader都是JVM本身的核心ClassLoader并且优先级极高，主要是加载JVM维持自己运行时的class，而我们业务开发的类实际都是AppClassLoader进行加载，当然我们也可以继承AppClassLoader定制我们自己的ClassLoader。
 
+当底层的ClassLoader需要加载一个class时，ClassLoader首先会查询自己是否加载过这个class，如果有就直接返回，如果没有则会向自己的上层ClassLoader进行查询，如果上层ClassLoader有加载记录则返回class否则返回null，而上层的ClassPath也会做同样的操作一直到顶层ClassLoader，最终如果所有ClassLoader都没有加载过这个class，则底层会收到其上层返回的null查询结果，于是底层ClassLoader就自己加载这个class并返回。这种父级优先的类加载模式就叫做Parents Delegation Model，可能是翻译的问题，在中文就变成了大家所熟知的**双亲委派**
 
-#### 字节码增强
+双亲委派很好的解决了类的重复加载问题（如果类可以重复加载，则会出现两个对象进行比较时明明是同样的包名和类名但是他们却不是同样的class无法进行比较的情况，参考上文所描述的PowerMock中发生的问题），保证了class的全局唯一同时也就保证了应用上下文的统一（应用的上下文往往是通过基于对象或者全局静态类的工厂来维护，例如经典的Spring的BeanFactory/ApplicationContext），同时系统核心类也只能通过Bootstrap/Ext ClassLoader进行加载，避免JVM的核心类被轻易篡改；但是有时候我们也需要故意的中断双亲委派去适配一些特定的场景，最经典的就是tomcat的多应用部署：
 
-#### Policy和ProtectionDomain
+![Tomcat_ClassLoader](/images/20220527/tomcat_classloader.png)
 
+Tomcat通过使用不同的ClassLoader并且打破双亲委派最终实现了多个应用的隔离部署，基本能够获得和C#的AppDomain类似的特性，类似的还有阿里开源的 [SOFAArk](https://www.sofastack.tech/projects/sofa-boot/sofa-ark-readme/)，也是通过类似的机制实现了类隔离和应用/模块的隔离部署
 
+双亲委派机制在保护Java核心API的同时，也不并不是没有付出成本的，其中最核心的就是顶层ClassLoader由于受到自身约束（例如ExtClassLoader只会加载rt.jar中的内容）无法加载底层ClassLoader加载的类（当一个对象需要获取某些类依赖时，会使用当前对象的ClassLoader，例如ExtClassLoader加载的类在需要其他类依赖时，也会使用ExtClassLoader进行加载，如果自身没有加载也只会向上询问BootstrapClassLoader，无法加载到应用级别的类）最终抛出ClassNotFound的异常，这个在做一些底层优化的时候就只能使用JVM本身的机制（例如根据包名、类名等进行过滤）来进行增强，能够使用的工具链也都会受到限制（因为他们没有被ClassLoader被加载）
 
-## mockito
+## Mockito
 
-mockito目前已经完全可以替代easymock/PowerMock两大上古神器了，不仅能够覆盖他们的功能，在易用性和新特性上甚至更强，例如在mockito要做对静态方法进行mock：
+既然PowerMock在进行静态方法Mock的时候出现了问题，那新生代的工具例如Mockito是否也有类似的问题呢？带着这个疑问，我们对Mockito也进行了测试，Mockito的用法和PowerMock/EasyMock类似，以下为对一个静态方法进行mock：
 
 ```
- @Test
+  @Test
     public void staticMockTest() throws IOException {
-        UserGroupInformation ugi = UserGroupInformation.getCurrentUser();
-        System.out.println(ugi.getUserName());
         //build mock
         MockedStatic mockedStatic = Mockito.mockStatic(DelegateObject.class);
         //build action
         Mockito.when(DelegateObject.staticTest()).thenReturn("test");
         //assert
-        Assert.assertTrue("unexpected value:" + DelegateObject.staticTest(),
-                "test".equals(DelegateObject.staticTest()));
+        Assert.assertEquals("mocked started", "test", DelegateObject.staticTest());
         //stop mock
         mockedStatic.close();
         //assert
-        Assert.assertTrue("unexpected value:" + DelegateObject.staticTest(),
-                DelegateObject.staticTest()==null);
+        Assert.assertNotEquals("mocked stopped", "test", DelegateObject.staticTest());
     }
 ```
-不仅不需要像PowerMock那样需要特别junit runner以及特别的classloader，而且在运行时还可以随时中断mock
+值得关注的是Mockito并不需要依赖于特定的Junit Runner，而且提供了可以自主进行mock中断的特性让mock变得更加灵活，并且在测试中也没有出现类似在使用PowerMock中出现的类的问题，不仅让人好奇Mockito是依托于什么机制实现的针对静态方法的mock的呢？
+
+#### ByteBuddy & Instrument
+
+虽然官方文档没有详细描述但是通过代码跟踪很快就能定位到Mockito是
+
+
+
