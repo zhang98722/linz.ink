@@ -110,9 +110,38 @@ Tomcat通过使用不同的ClassLoader并且打破双亲委派最终实现了多
 ```
 值得关注的是Mockito并不需要依赖于特定的Junit Runner，而且提供了可以自主进行mock中断的特性让mock变得更加灵活，并且在测试中也没有出现类似在使用PowerMock中出现的类的问题，不仅让人好奇Mockito是依托于什么机制实现的针对静态方法的mock的呢？
 
-#### ByteBuddy & Instrument
+虽然官方文档没有详细描述，但是通过代码跟踪很快就能定位到Mockito的核心机制是通过org.mockito.plugins.MockMaker的SPI调用ByteBuddy对类进行字节码修改，最后通过基于JVMTI的Instrument机制对已经加载到JVM的类进行运行时的增强将修改后的字节码生效
 
-虽然官方文档没有详细描述但是通过代码跟踪很快就能定位到Mockito是
+## 基于JVMTI的代码增强机制
 
+上文在描述Mockito的实现机制有说到JVMTI，那这个神奇的JVMTI到底是什么呢？具体可以参考 [官方文档（基于JDK8）](https://docs.oracle.com/javase/8/docs/platform/jvmti/jvmti.html)，简单描述就是JVMTI是JVM Tool Interface的缩写，是JVM本身提供的针对JVM自身的一整套native编程接口，类似于JVM的超级管理员权限，可以监控、管理甚至控制JVM中的各项顶层资源：
 
+- 内存管理，包括直接申请和回收内存
+- 线程管理，包括线程的启动、暂停甚至直接中断停止
+- 堆栈管理，包括直接回滚堆栈甚至强行让方法停止执行并返回特定的结果
+- 堆管理，直接在内存级别进行堆的遍历查询
+- 以及其他包括直接设置类的成员变量、设置断点、抛出异常或者捕获异常等各种顶级权限、操作
 
+JVMTI在本身提供c/c++的接口回调（通过配置启动参数-agentlib）的基础上为了方便Java开发将其中关于代码增强的部分通过jni进行了Java封装，这部分就是现在的java.lang.instrument.Instrumentation接口（需要通过-javaagent参数引入jar在jar的main方法中会被作为参数传入），开发者通过Instrumentation可以进行诸如修改类的字节码、额外引入外部jar包等功能。
+
+ByteBuddy的Agent工具会在运行时生成一个临时的jar，再通过另起一个进程通过VirtualMachine的Attach机制通知JVM加载ByteBuddy生成的临时jar，最终在临时jar中获得Instrument工具（参考ByteBuddy源码net.bytebuddy.agent.ByteBuddyAgent#install），此后通过这个Instrumentation对象获取了对于JVM中运行的类加载的控制权，再结合ByteBuddy的字节码工具进行字节码修改，最终达到运行时修改class的目的。
+
+通过Instrumentation进行增强的工具其实很多，其中就包括大名鼎鼎的阿里开源工具 [Arthas](https://arthas.aliyun.com/doc/)，通过这个工具，可以很简单的解决如下问题：
+
+- 这个类从哪个 jar 包加载的？为什么会报各种类相关的 Exception？
+- 我改的代码为什么没有执行到？难道是我没 commit？分支搞错了？
+- 遇到问题无法在线上 debug，难道只能通过加日志再重新发布吗？
+- 线上遇到某个用户的数据处理有问题，但线上同样无法 debug，线下无法重现！
+- 是否有一个全局视角来查看系统的运行状况？
+- 有什么办法可以监控到JVM的实时运行状态？
+- 怎么快速定位应用的热点，生成火焰图？
+- 怎样直接从JVM内查找某个类的实例？
+
+需要注意的是Arthas如果是通过redefine增强的类，其增强效果会跟随JVM的生命周期，所以需要谨慎使用
+
+## 结语
+
+通过在测试用例编写过程中对PowerMock和Mockito的学习，基本见证了对于类增强的两种不同的实现方法的理解：
+
+- 通过自定义ClassLoader
+- 通过JVMTI的Instrumentation机制，更加简单灵活
