@@ -95,8 +95,7 @@ token: 0x050401ff000c000000000000575e85d601010000853b728d5268525a1386c19f
  1. 如果客户端或者脚本（client）期望应用部署在Yarn环境中并且使用Delegation Token，会首先向NameNode申请Delegation Token并且拿到本地
  2. client将job提交给Yarn的Resource Manager（RM），以及在第1步中获取的Delegation Token
  3. RM拿到Delegation Token会立即执行一次renew操作来验证Delegation Token的有效性，随后将job和Delegation Token一起分发到各个Worker Node
- 4. 各个节点如果需要访问HDFS时，参考上文会在建立SASL支持的连接的时候优先使用Delegation Token进行认证
- 5. RM会在Delegation Token即将过期（默认的整个有效时间的90%）时会主动进行Delegation Token的renew和重新分发，并且在整个job执行完毕后向NameNode申请撤销Delegation Token
+ 4. RM会在Delegation Token即将过期（默认的整个有效时间的90%）时会主动进行Delegation Token的renew和重新分发，并且在整个job执行完毕后向NameNode申请撤销Delegation Token
 
 这其中比较神秘的就是Yarn到底是如何将Delegation Token分发给各个Worker Node的呢？通过阅读Yarn的源码我们发现其核心是一个叫做Localizer的机制：
 
@@ -105,8 +104,19 @@ token: 0x050401ff000c000000000000575e85d601010000853b728d5268525a1386c19f
 
 ## Flink与Yarn
 
-#### 参考资料
+Flink通过Kerberos安全认证与HDFS进行交互时所使用的方式和实现均来自于HDFS官方，在使用时需要关注的与Kerberos有关的配置主要有：
 
-- https://www.jianshu.com/p/617fa722e057
-- https://nightlies.apache.org/flink/flink-docs-release-1.11/zh/ops/security-kerberos.html
-- 
+ - security.kerberos.login.use-ticket-cache：是否使用本地（主要为操作系统，针对脚本的认证）已有的认证信息
+ - security.kerberos.login.keytab：用于Kerberos认证的keytab
+ - security.kerberos.login.principal：用于Kerberos认证的principal
+
+当Flink部署在Yarn中时，可以通过配置实现基于Kerberos的认证：
+
+ - 当Flink有配置keytab路径时，Flink会将keytab上传到Hadoop集群的HDFS中，在运行中每个实例都会优先通过keytab单独进行Kerberos认证被经认证后的principal设置为UGI的currentUser
+ - 当Flink没有配置keytab时，Flink会在启动job时申请Delegation Token并提交给Yarn的RM，后续Yarn则会按照上文的描述进行Delegation Token的验证、分发、续约、撤销
+
+这部分具体的实现参考官方的./bin/yarn-session.sh，这个脚本会通过启动org.apache.flink.yarn.cli.FlinkYarnSessionCli最终调用org.apache.flink.yarn.YarnClusterDescriptor完成Flink在Yarn的部署，详情参考org.apache.flink.yarn.YarnClusterDescriptor#startAppMaster：
+
+ 1. 通过org.apache.flink.yarn.Utils#setTokensFor获取Hadoop的token，包括用于HDFS的Delegation Token和用于HBase的HBase Token，这些token都会被放在UGI的currentUser的tokens中
+ 2. 所有获得的token都会被写入到一个byteBuffer中并被设置到ContainerLaunchContext中
+ 3. ContainerLaunchContext设置完毕后会被设置到ApplicationSubmissionContext，最后这个ApplicationSubmissionContext会被提交给RM
