@@ -25,11 +25,83 @@ comments: false
 Delegation Token作为一个对Kerberos的补充和扩展，其生命周期主要分为：
 
  - 用户通过Kerberos认证与NameNode进行双向认证，保证双方已经处于一个安全的上下文中
- - 用户通过
+ - 用户通过HDFS的ClientProtocol协议调用NameNode接口获取Delegation Token
+ - 用户讲Delegation Token提交给Yarn的ResourceManager
+ - Yarn根据用户提交的请求部署新的实例，在部署过程中讲Delegation Token分发给各实例
+ - HDFS客户端在访问NameNode时优先通过Delegation Token进行SASL认证，失败则降级为标准Kerberos
+ - 当Delegation Token即将失效时，Yarn会统一通过访问NameNode更新Delegation Token然后分发到之前的节点中，以此来保住Delegation Token的有效性
 
-#### GSSKrb5Client
+#### Delegation Token的颁发和维护
+
+Delegation Token自身的颁发和维护都依赖于HDFS的NameNode：
+
+ - NameNode通过ClientProtocol提供getDelegationToken/renewDelegationToken/cancelDelegationToken三个接口分别提供Delegation Token的颁发、续约和撤销
+ - DelegationTokenSecretManager是NameNode中Delegation Token的实际维护者，归属于特定的命名空间，相关的Token会通过NameNode的EditLog/FsImage机制来保证高可用
+
+#### SASL握手
+
+HDFS客户端和服务端之间的安全认证机制都依赖于SASL，所以不论是Kerberos或者Delegation Token作用的起点都在SASL的建立过程中：
+
+ - 在HDFS客户端中，SASL保护的连接的建立主要有三个阶段（源码参考：org.apache.hadoop.security.SaslRpcClient#saslConnect）：NEGOTIATE、CHALLENGE以及SUCCESS
+ - 客户端首先会主动连接服务端建立socket连接，然后发送特定的固定的negotiateRequest，如果服务端支持simple验证会直接发送SUCCESS标记让客户端直接进入SUCCESS阶段，否则将会发送NEGOTIATE标记、服务端支持的认证方式（auth method）以及第一次challenge的token让客户端进入NEGOTIATE阶段
+
+以下为一个服务端返回的NEGOTIATE报文示例：
+```
+state:NEGOTIATE
+auths:
+  - method:"TOKEN"
+    mechanism:"DIGEST-MD5"
+    protocol:""
+    serverId:"default"
+    challenge:"
+      realm=\"default\",
+      nonce=\"RSRMhaQdSoMpYJWFTexUObsZ8QMvEUqoAbpFh+ys\",
+      qop=\"auth\",
+      charset=utf-8,
+      algorithm=md5-sess"
+  - method:"KERBEROS"
+    mechanism:"GSSAPI"
+    protocol:"nn"
+    serverId:"mynamenode.example.com"
+```
+ - 客户端进入NEGOTIATE阶段后，会按照服务端返回的支持的认证协议进行轮询（参考源码：org.apache.hadoop.security.SaslRpcClient#selectSaslClient），开启Kerberos认证后服务端默认会返回Token（这里的Token就是Delegation Token）和Kerberos两种协议，其中Token排序是高于Kerberos，所以会优先尝试使用Delegation Token来进行协商来短路成本更高的Kerberos协议
+ - 轮询协议（参考源码：org.apache.hadoop.security.SaslRpcClient#selectSaslClient）的方式主要是通过获取协议对应的认证信息（参考源码：org.apache.hadoop.security.SaslRpcClient#createSaslClient，例如Token协议下就会读取本地缓存的Delegation Token，参考源码org.apache.hadoop.security.SaslRpcClient#getServerToken），如果能够成功获取某个协议的认证信息，则会用这个认证信息对服务端发送的第一次challenge的token进行evaluateChallenge（参考接口：javax.security.sasl.SaslClient#evaluateChallenge，Delegation Token会使用DIGEST-MD5算法进行加密和验证）然后将结果返回给服务端
+ - 服务端收到客户端发送的NEGOTIATE结果（包括协议和evaluateChallenge的结果）会进行校验以确保客户端持有的认证信息是有效的，如果校验成功，则会发送第二次challenge的token以及CHALLENGE标记通知客户端进入CHALLENGE状态
+
+以下为服务端返回的CHALLENGE报文示例：
+
+```
+state: CHALLENGE
+token: 0x050401ff000c000000000000575e85d601010000853b728d5268525a1386c19f
+```
+
+ - 客户端进入CHALLENGE后会直接再次对第二次收到的服务端发送的新的challenge token进行evaluateChallenge并返回给服务端
+ - 服务端收到CHALLENGE的结果后会先进行校验，如果校验通过则直接发送SUCCESS给客户端，通知双方已经完成SASL的握手过程，SASL支持的socket连接已经建立完成
+
+这里需要注意的是：
+
+ - 如果端口的特权端口（privileged port，低于1023的端口号），即使服务端开启了Kerberos认证依然会支持simple协议，参考HDFS的配置项（参考文档 [hdfs-default.xml](https://hadoop.apache.org/docs/r3.3.3/hadoop-project-dist/hadoop-hdfs/hdfs-default.xml)）：
+   - dfs.data.transfer.protection
+   - nfs.allow.insecure.ports
 
 ## Yarn与Delegation Token
+
+在上文中我们了解了Delegation Token的颁发、维护以及在HDFS是如何生效的，但是Yarn到底是如何来管理和传输这些token的呢？
+
+![DelegationInYarn](/images/20220528/delegation_yarn.png)
+
+参考上图，在Yarn环境中，Delegation Token的生效机制主要由以下流程完成（图中KMS是Hadoop Key Management Server的缩写，主要用于维护HDFS的加密区的数据加解密的密钥管理，这里不涉及所以忽略）：
+
+ 1. 如果客户端或者脚本（client）期望应用部署在Yarn环境中并且使用Delegation Token，会首先向NameNode申请Delegation Token并且拿到本地
+ 2. client将job提交给Yarn的Resource Manager（RM），以及在第1步中获取的Delegation Token
+ 3. RM拿到Delegation Token会立即执行一次renew操作来验证Delegation Token的有效性，随后将job和Delegation Token一起分发到各个Worker Node
+ 4. 各个节点如果需要访问HDFS时，参考上文会在建立SASL支持的连接的时候优先使用Delegation Token进行认证
+ 5. RM会在Delegation Token即将过期（默认的整个有效时间的90%）时会主动进行Delegation Token的renew和重新分发，并且在整个job执行完毕后向NameNode申请撤销Delegation Token
+
+这其中比较神秘的就是Yarn到底是如何将Delegation Token分发给各个Worker Node的呢？通过阅读Yarn的源码我们发现其核心是一个叫做Localizer的机制：
+
+ - Yarn给每个Worker Node中部署的应用都绑定了一个本地文件，其中有个文件主要用于保存各种token，当NM（Node Manager）启动Worker Node时，Worker Node容器会从这个文件中加载token并且绑定到UGI（UserGroupInformation）中（参考源码：org.apache.hadoop.yarn.server.nodemanager.containermanager.localizer.ContainerLocalizer#runLocalization）
+ - 所以Yarn的RM在给NM（Node Manager）下发部署任务时，只要保证token能够下发给NM并且被绑定在Worker Node容器的特定路径即可
 
 ## Flink与Yarn
 
