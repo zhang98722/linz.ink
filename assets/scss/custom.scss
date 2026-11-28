@@ -1,0 +1,10 @@
+/*
+    技术博客排版微调：优化等宽代码字体与行内代码视觉
+*/
+:root {
+    --code-font-family: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.article-content code {
+    font-size: 0.9em;
+}

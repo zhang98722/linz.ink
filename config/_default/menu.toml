@@ -1,0 +1,24 @@
+# 左侧社交图标菜单（更多可用图标见 Tabler Icons）
+[[social]]
+    identifier = "github"
+    name       = "GitHub"
+    url        = "https://github.com/zhang98722"
+
+    [social.params]
+        icon = "brand-github"
+
+[[social]]
+    identifier = "email"
+    name       = "Email"
+    url        = "mailto:zhang98722@qq.com"
+
+    [social.params]
+        icon = "mail"
+
+[[social]]
+    identifier = "rss"
+    name       = "RSS"
+    url        = "/index.xml"
+
+    [social.params]
+        icon = "rss"

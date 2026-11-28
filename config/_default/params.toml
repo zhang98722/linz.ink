@@ -1,0 +1,64 @@
+# 首页与归档页展示的内容目录
+mainSections = ["post"]
+# RSS 输出全文
+rssFullContent = true
+favicon        = "favicon.ico"
+
+# 文章排序方式: "default" (按发布时间倒序) 或 "lastmod" (按更新时间倒序)
+SortBy = "default"
+
+[footer]
+    since      = 2018
+    customText = ""
+
+[dateFormat]
+    published   = "2006-01-02"
+    lastUpdated = "2006-01-02"
+
+[sidebar]
+    emoji    = "💻"
+    subtitle = "生就平凡，却向往不平凡"
+    avatar   = "img/avatar.png"
+
+[article]
+    headingAnchor = true
+    math          = true
+    readingTime   = true
+
+    [article.license]
+        enabled = true
+        default = "本文采用 CC BY-NC-SA 4.0 许可协议"
+
+[widgets]
+    homepage = [
+        { type = "search" },
+        { type = "archives", params = { limit = 5 } },
+        { type = "categories", params = { limit = 10 } },
+        { type = "tag-cloud", params = { limit = 12 } },
+    ]
+    page = [{ type = "toc" }]
+
+[opengraph.twitter]
+    site = ""
+    card = "summary_large_image"
+
+[colorScheme]
+    toggle  = true
+    default = "auto"
+
+## 评论系统（默认关闭，与原站保持一致；后续可按需启用 Giscus）
+[comments]
+    enabled  = false
+    provider = "giscus"
+
+    # 启用 Giscus 步骤：前往 https://giscus.app/zh-CN 获取仓库配置并填入下方
+    # [comments.giscus]
+    #     repo         = "zhang98722/linz.ink"
+    #     repoID       = ""
+    #     category     = "Announcements"
+    #     categoryID   = ""
+    #     mapping      = "pathname"
+    #     lightTheme   = "light"
+    #     darkTheme    = "dark_dimmed"
+    #     reactionsEnabled = 1
+    #     emitMetadata = 0

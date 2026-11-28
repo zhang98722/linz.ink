@@ -1,0 +1,16 @@
+# 自定义域名 https://linz.ink/
+baseurl = "https://linz.ink/"
+locale  = "zh-cn"
+title   = "lin's blog"
+
+# Stack v4 使用标准语言码 zh（对应中文翻译与日期格式）
+defaultContentLanguage = "zh"
+
+# 中文站开启 CJK 统计，确保摘要截取和字数/阅读时长统计准确
+hasCJKLanguage = true
+
+# 如需开启 Disqus 请填写 shortname，或直接在 params.toml 中改用 Giscus
+disqusShortname = ""
+
+[pagination]
+    pagerSize = 6
