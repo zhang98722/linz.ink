@@ -1,0 +1,103 @@
+<svg viewBox="0 0 920 500" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Microsoft YaHei, sans-serif">
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2563eb" />
+    </marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569" />
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#059669" />
+    </marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#be123c" />
+    </marker>
+  </defs>
+
+  <!-- Clean background for both light and dark blog themes -->
+  <rect x="0" y="0" width="920" height="500" rx="14" fill="#fbfcfe" stroke="#e2e8f0" stroke-width="1" />
+
+  <!-- Plane 1: GitLab -->
+  <rect x="16" y="18" width="256" height="156" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5" />
+  <text x="30" y="41" font-size="12.5" font-weight="700" fill="#1d4ed8">业务真相源：GitLab</text>
+  <rect x="28" y="54" width="232" height="50" rx="8" fill="#ffffff" stroke="#bfdbfe" />
+  <text x="40" y="74" font-size="12" font-weight="700" fill="#0f172a">Issue 状态机与标签</text>
+  <text x="40" y="92" font-size="10.5" fill="#475569">draft → ready → in-dev → in-test → done</text>
+  <rect x="28" y="112" width="232" height="48" rx="8" fill="#ffffff" stroke="#bfdbfe" />
+  <text x="40" y="132" font-size="12" font-weight="700" fill="#0f172a">业务代码仓特性分支与 MR</text>
+  <text x="40" y="150" font-size="10.5" fill="#475569">BFF / RPC 服务 / 双端 H5 / 管理后台</text>
+
+  <!-- Plane 2: webhook-bridge -->
+  <rect x="330" y="18" width="268" height="222" rx="12" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5" />
+  <text x="344" y="41" font-size="12.5" font-weight="700" fill="#b45309">可靠协作控制面：Webhook 桥接服务</text>
+  <rect x="342" y="54" width="244" height="38" rx="7" fill="#ffffff" stroke="#fde68a" />
+  <text x="352" y="70" font-size="11.5" font-weight="700" fill="#0f172a">同步接收与 Planner</text>
+  <text x="352" y="85" font-size="10.2" fill="#475569">标签路由 / 评论 / 关闭 / PR 发现</text>
+  <rect x="342" y="100" width="244" height="38" rx="7" fill="#ffffff" stroke="#fde68a" />
+  <text x="352" y="116" font-size="11.5" font-weight="700" fill="#0f172a">PG 持久化队列与状态表</text>
+  <text x="352" y="131" font-size="10.2" fill="#475569">租约 / Fence / 单次授权 / 永久墓碑</text>
+  <rect x="342" y="146" width="244" height="38" rx="7" fill="#ffffff" stroke="#fde68a" />
+  <text x="352" y="162" font-size="11.5" font-weight="700" fill="#0f172a">异步保序 Worker &amp; 后台循环</text>
+  <text x="352" y="177" font-size="10.2" fill="#475569">Workflow 接力 / 字段&amp;Owner 同步 / PR 轮询</text>
+  <rect x="342" y="192" width="244" height="36" rx="7" fill="#ffffff" stroke="#fde68a" />
+  <text x="352" y="207" font-size="11.5" font-weight="700" fill="#0f172a">桥接 API</text>
+  <text x="352" y="221" font-size="10.2" fill="#475569">Human Gate / Roundtable / Coverage / Reset</text>
+
+  <!-- Plane 3: Multica -->
+  <rect x="656" y="18" width="248" height="222" rx="12" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.5" />
+  <text x="670" y="41" font-size="12.5" font-weight="700" fill="#6d28d9">执行与协作平面：自托管 Multica</text>
+  <rect x="668" y="54" width="224" height="50" rx="8" fill="#ffffff" stroke="#ddd6fe" />
+  <text x="678" y="74" font-size="11.5" font-weight="700" fill="#0f172a">原生 Workflow 引擎 (28步/37态)</text>
+  <text x="678" y="92" font-size="10.2" fill="#475569">Team Progress 看板 · OIDC SSO</text>
+  <rect x="668" y="114" width="224" height="50" rx="8" fill="#ffffff" stroke="#ddd6fe" />
+  <text x="678" y="134" font-size="11.5" font-weight="700" fill="#0f172a">Sticky Runtime 守护进程</text>
+  <text x="678" y="152" font-size="10.2" fill="#475569">Claude Code / Codex / Cursor 等 CLI</text>
+  <rect x="668" y="174" width="224" height="54" rx="8" fill="#ffffff" stroke="#ddd6fe" />
+  <text x="678" y="195" font-size="11.5" font-weight="700" fill="#0f172a">多角色 Agent（重构演进至 6 角色）</text>
+  <text x="678" y="213" font-size="10.2" fill="#475569">initializer / pm / architect / dev / qa</text>
+
+  <!-- Bottom Left: External Tools -->
+  <rect x="16" y="318" width="396" height="164" rx="12" fill="#fff1f2" stroke="#fda4af" stroke-width="1.5" />
+  <text x="30" y="341" font-size="12.5" font-weight="700" fill="#be123c">外部触达与质量工具链</text>
+  <rect x="28" y="354" width="372" height="52" rx="8" fill="#ffffff" stroke="#fecdd3" />
+  <text x="40" y="374" font-size="12" font-weight="700" fill="#0f172a">企业 IM 维护群与待办通知</text>
+  <text x="40" y="392" font-size="10.5" fill="#475569">Outbox 异常提醒 · 人工待办定向 @ 负责人 / 维护人兜底</text>
+  <rect x="28" y="416" width="372" height="52" rx="8" fill="#ffffff" stroke="#fecdd3" />
+  <text x="40" y="436" font-size="12" font-weight="700" fill="#0f172a">测试与接口平台</text>
+  <text x="40" y="454" font-size="10.5" fill="#475569">测试覆盖率平台 · 自动化回归平台 · YApi 接口平台</text>
+
+  <!-- Bottom Right: Knowledge Base -->
+  <rect x="464" y="318" width="440" height="164" rx="12" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.5" />
+  <text x="478" y="341" font-size="12.5" font-weight="700" fill="#047857">上下文与规则底座：项目知识库</text>
+  <rect x="476" y="354" width="416" height="34" rx="7" fill="#ffffff" stroke="#a7f3d0" />
+  <text x="488" y="375" font-size="11.2" fill="#0f172a"><tspan font-weight="700">分层知识库：</tspan>business / domains / repo / config / database / cases</text>
+  <rect x="476" y="396" width="416" height="34" rx="7" fill="#ffffff" stroke="#a7f3d0" />
+  <text x="488" y="417" font-size="11.2" fill="#0f172a"><tspan font-weight="700">规则与手册：</tspan>角色人格 + skills 技能 + Workflow 契约 + handbook.md</text>
+  <rect x="476" y="438" width="416" height="34" rx="7" fill="#ffffff" stroke="#a7f3d0" />
+  <text x="488" y="459" font-size="11.2" fill="#0f172a"><tspan font-weight="700">raw/issue 归档：</tspan>会话快照与各阶段固定版本产物</text>
+
+  <!-- Connectors -->
+  <path d="M 272 74 L 328 74" fill="none" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arr-blue)" />
+  <text x="300" y="66" text-anchor="middle" font-size="10" font-weight="600" fill="#2563eb">Webhook</text>
+
+  <path d="M 598 164 L 654 164" fill="none" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arr-blue)" />
+  <text x="626" y="155" text-anchor="middle" font-size="9.8" font-weight="600" fill="#2563eb">建单/推进</text>
+
+  <path d="M 654 210 L 600 210" fill="none" stroke="#475569" stroke-width="1.6" marker-start="url(#arr-slate)" marker-end="url(#arr-slate)" />
+  <text x="627" y="226" text-anchor="middle" font-size="9.5" fill="#475569">门禁/圆桌</text>
+
+  <path d="M 702 240 L 702 264 L 144 264 L 144 176" fill="none" stroke="#2563eb" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#arr-blue)" />
+  <rect x="160" y="250" width="166" height="20" rx="4" fill="#fbfcfe" />
+  <text x="243" y="264" text-anchor="middle" font-size="10.2" font-weight="600" fill="#1d4ed8">受控 CLI 回写标签 / 提 MR</text>
+
+  <path d="M 744 240 L 744 290 L 230 290 L 230 316" fill="none" stroke="#be123c" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-rose)" />
+  <rect x="448" y="278" width="184" height="20" rx="4" fill="#fbfcfe" />
+  <text x="540" y="292" text-anchor="middle" font-size="10.2" fill="#be123c">待办通知 · 自动化回归 · YApi</text>
+
+  <path d="M 378 242 L 378 316" fill="none" stroke="#be123c" stroke-width="1.6" marker-start="url(#arr-rose)" marker-end="url(#arr-rose)" />
+  <rect x="314" y="268" width="128" height="19" rx="4" fill="#fbfcfe" />
+  <text x="378" y="281" text-anchor="middle" font-size="9.8" font-weight="600" fill="#be123c">Outbox / 查覆盖率</text>
+
+  <path d="M 800 242 L 800 316" fill="none" stroke="#059669" stroke-width="1.8" marker-start="url(#arr-emerald)" marker-end="url(#arr-emerald)" />
+  <text x="810" y="282" font-size="10.2" font-weight="600" fill="#047857">检索 / 蒸馏 / 归档</text>
+</svg>
