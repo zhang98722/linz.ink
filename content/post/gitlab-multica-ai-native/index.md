@@ -4,7 +4,7 @@ description: "以一个真实业务需求，完整跑通「需求分析 → 圆�
 slug: "gitlab-multica-ai-native"
 aliases:
     - /gitlab-multica-ai-native/
-date: 2026-11-27T00:00:00+08:00
+date: 2026-09-27T00:00:00+08:00
 categories:
     - AI 与研发效能
     - 工程实践
